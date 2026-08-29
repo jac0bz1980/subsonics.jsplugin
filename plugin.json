@@ -1,0 +1,24 @@
+{
+  "name": "Subsonics",
+  "version": "1.0.0",
+  "description": "提供完整的 Subsonic API 服务，支持音流等客户端连接",
+  "entryPath": "subsonics",
+  "main": "main.js",
+  "icon": "icon.jpg",
+  "minHostVersion": "2.11.0",
+  "permissions": [
+    "storage",
+    "songs.read",
+    "songs.write",
+    "playlists.read",
+    "playlists.write",
+    "fs:music",
+    "inter-plugin",
+    "fs:external"
+  ],
+  "publicPaths": [
+    "/rest"
+  ],
+  "author": "jac0bz",
+  "license": "MIT"
+}

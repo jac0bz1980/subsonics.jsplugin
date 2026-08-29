@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subsonics 插件 · 设置</title>
+<!-- 宿主自动注入 <base> / auth bridge / theme.css / components.css / common.js -->
+<style>
+main{max-width:600px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:20px;margin:12px 0 16px;display:flex;align-items:center;gap:10px;
+   color:var(--md-on-surface)}
+.card{background:var(--md-surface-container-low,#f5f5f7);
+      border:1px solid var(--md-outline-variant,#ddd);
+      border-radius:var(--md-radius-lg,16px);
+      padding:16px;margin-bottom:12px;
+      color:var(--md-on-surface)}
+.card h2{font-size:14px;color:var(--md-on-surface-variant,#666);
+         font-weight:600;margin:0 0 10px;letter-spacing:.4px}
+.row{display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap}
+.row .k{color:var(--md-on-surface-variant,#666);min-width:80px;font-size:13px}
+.row code{flex:1;word-break:break-all;font-size:13px;
+          background:var(--md-surface,#fff);padding:6px 8px;border-radius:6px;
+          border:1px solid var(--md-outline-variant,#eee);
+          color:var(--md-on-surface)}
+.row button{background:transparent;border:1px solid var(--md-outline,#ccc);
+            color:var(--md-on-surface,#333);
+            border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}
+label{display:block;margin:10px 0 4px;font-size:13px;
+      color:var(--md-on-surface-variant,#666)}
+input{width:100%;background:var(--md-surface,#fff);
+      border:1px solid var(--md-outline-variant,#ddd);
+      border-radius:8px;color:var(--md-on-surface,#222);
+      padding:10px 12px;font-size:15px;outline:none}
+input:focus{border-color:var(--md-primary,#4f8cff)}
+.save{margin-top:14px;background:var(--md-primary,#4f8cff);
+      color:var(--md-on-primary,#fff);
+      border:0;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer}
+.hint{color:var(--md-on-surface-variant,#666);
+      font-size:12.5px;margin-top:8px;line-height:1.7}
+#msg{margin-top:10px;font-size:14px;display:none;padding:9px 12px;border-radius:8px}
+#msg.ok{display:block;background:rgba(47,191,113,.12);color:#2fbf71}
+#msg.er{display:block;background:rgba(229,83,75,.12);color:#e5534b}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;
+     border:1px solid var(--md-outline-variant,#ddd);
+     color:var(--md-on-surface-variant,#666)}
+.tag.on{border-color:#2fbf71;color:#2fbf71}
+</style>
+</head>
+<body>
+<main>
+<h1>🎵 Subsonics 插件设置 <span id="stTag" class="tag">…</span></h1>
+
+<section class="card">
+  <h2>客户端连接信息</h2>
+  <div class="row"><span class="k">服务器地址</span><code id="a1"></code>
+    <button type="button" data-cp="a1">复制</button></div>
+  <p class="hint">在音流等 Subsonic 客户端添加服务器时填此地址，账号密码即下方设置。若客户端要求地址以 /rest 结尾，在末尾补 /rest 即可。</p>
+</section>
+
+<section class="card">
+  <h2>登录账号设置</h2>
+  <form id="f" autocomplete="off">
+    <label>用户名<input id="user" placeholder="留空 = 不修改"></label>
+    <label>密码<input type="password" id="p1" placeholder="留空 = 不修改"></label>
+    <label>确认密码<input type="password" id="p2" placeholder="仅修改密码时需要填写"></label>
+    <p style="margin:14px 0 0"><button type="submit" class="save">保存设置</button></p>
+    <div id="msg"></div>
+  </form>
+  <p class="hint">⚠️ 修改账号后，所有客户端需用新账号重新登录。</p>
+</section>
+</main>
+
+<script>
+/* 宿主 common.js 已注入 window.SongloftPlugin（apiGet/apiPost 自动带 JWT） */
+var BASE = '/api/v1/jsplugin/subsonics';
+var S = window.SongloftPlugin || {};
+function $(id){ return document.getElementById(id); }
+function msg(ok, text){ var m = $('msg'); m.className = ok ? 'ok' : 'er'; m.textContent = text; }
+
+/* 应用内打开走 SongloftPlugin；独立浏览器打开回退 fetch */
+function apiGet(u){
+  if (S.apiGet) return S.apiGet(u);
+  return fetch(u).then(function(r){ return r.json(); });
+}
+function apiPost(u, b){
+  if (S.apiPost) return S.apiPost(u, b);
+  return fetch(u, { method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body: JSON.stringify(b) })
+         .then(function(r){ return r.json(); });
+}
+
+function copyBtn(b){
+  var t = $(b.getAttribute('data-cp')).textContent;
+  var done = function(){ b.textContent = '已复制';
+                         setTimeout(function(){ b.textContent = '复制'; }, 1200); };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t).then(done);
+  else {
+    var i = document.createElement('textarea'); i.value = t;
+    document.body.appendChild(i); i.select();
+    document.execCommand('copy'); i.remove(); done();
+  }
+}
+var btns = document.querySelectorAll('button[data-cp]');
+for (var i = 0; i < btns.length; i++) btns[i].onclick = function(){ copyBtn(this); };
+
+/* 加载：连接地址由当前域名/IP 动态拼接；用户名从存储回填，密码不回显 */
+$('a1').textContent = location.origin + BASE;
+
+apiGet(BASE + '/admin/info').then(function(j){
+  if (!j || !j.ok) { msg(false, (j && j.error) || '加载失败'); return; }
+  $('stTag').textContent = j.configured ? '已配置' : '未配置';
+  $('stTag').className = 'tag' + (j.configured ? ' on' : '');
+  /* 存储里已有用户名才回填；未配置则输入框全部留空 */
+  if (j.configured && j.username) $('user').value = j.username;
+}).catch(function(e){ msg(false, '加载失败:' + e.message); });
+
+/* 保存：输入了才更新，留空的字段保留旧值（由后端 handleAdminSave 保证） */
+$('f').onsubmit = function(ev){
+  ev.preventDefault();
+  var user = $('user').value.trim();
+  var p1 = $('p1').value, p2 = $('p2').value;
+  if (!user && !p1 && !p2) { msg(false, '请先在输入框中填写要修改的内容'); return; }
+  if ((p1 || p2) && p1 !== p2) { msg(false, '两次输入的密码不一致'); return; }
+  msg(true, '保存中…');
+  apiPost(BASE + '/admin/save', { username: user, newPassword: p1 })
+    .then(function(j){
+      if (!j || !j.ok) { msg(false, (j && j.error) || '保存失败'); return; }
+      msg(true, '✅ 已保存，正在刷新…');
+      setTimeout(function(){ location.reload(); }, 1000);
+    })
+    .catch(function(e){ msg(false, '网络错误:' + e.message); });
+};
+</script>
+</body>
+</html>
